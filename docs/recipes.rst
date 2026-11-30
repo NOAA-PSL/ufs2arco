@@ -113,10 +113,11 @@ available dates and time intervals.
 
 For ``fhr`` and ``member``, provide integer ``start``, ``end``, and ``step`` values.
 The end value is included if the step reaches it. GEFS member ``0`` is the control
-member. The ufs2arco Anemoi target does not currently support multiple forecast
-hours in one source.
-Use initial conditions (``fhr: {start: 0, end: 0, step: 1}``) or a single lead
-time, such as ``fhr: {start: 6, end: 6, step: 1}``.
+member. The ufs2arco Anemoi targets accept one forecast hour per source.
+For ``anemoi``, use initial conditions (``fhr: {start: 0, end: 0, step: 1}``)
+or a single lead time, such as ``fhr: {start: 6, end: 6, step: 1}``.
+For forecast sources with ``anemoi_inference_with_forcings``, only ``fhr=0``
+is currently supported.
 
 List the source fields you want in ``variables``. Cloud sources read all fields
 if you leave it out; GRIB sources need an explicit list. Leave out ``levels`` to
@@ -166,8 +167,8 @@ transforms, or read different archives:
   precipitation from an earlier forecast. Temperature at ``t0: 2022-01-01T00``
   and ``fhr: 0`` has the same valid time as precipitation at
   ``t0: 2021-12-31T18`` and ``fhr: 6``. Shift the precipitation initialization
-  range back six hours so the valid times match. This needs valid-time alignment;
-  see the current CLI restriction below.
+  range back six hours so the valid times match. Use the ``anemoi`` target
+  and select one forecast hour per source.
 * To combine different archives, such as Replay atmosphere and Replay ocean,
   bring their fields onto the same horizontal grid before merging. Matching
   resolution alone is not enough: coordinates and cell ordering must also match.
@@ -176,21 +177,19 @@ Replace the top-level ``source`` with a ``multisource`` list. Each entry has its
 own ``source`` and may have ``transforms`` and ``target`` settings. The rules are:
 
 * Use ``anemoi`` or ``anemoi_inference_with_forcings`` as the target.
-* All entries must use the same sample dimensions and values, with the same
-  number of batches. For example, two Replay entries must select the same times.
-  Forecast entries must also match ``t0``, ``fhr``, and ``member`` where present.
+* All entries must use the same sample dimensions and have the same number of
+  batches. For example, two Replay entries must select the same times.
+* When every entry is a forecast source with one forecast hour, the valid-time
+  sequences (``t0 + fhr``) must match in the same order. Initialization times
+  and forecast hours can differ, as in the precipitation example above.
+* Other sample coordinates, such as ensemble members, must match exactly.
+  Outside the single-forecast-hour case, all sample coordinate values must
+  match exactly.
 * Give each output channel a unique name, using per-entry renaming if needed.
 * Top-level transforms override the same transform in an entry. An entry's
   target settings override the top-level target settings. Each override replaces
   the whole value, including nested options.
 * Forcings are computed for the first entry only.
-
-.. note::
-
-   The lagged-precipitation example explains how the valid times should line up.
-   The current CLI compatibility check still requires identical ``t0`` and
-   ``fhr`` values across entries, so it rejects that configuration even when
-   the valid times match. It needs a code change before this example can run.
 
 .. _recipe-transforms:
 
@@ -328,7 +327,9 @@ Choose ``base`` for named variables and dimensions, ``anemoi`` for the packed
 training layout, or ``anemoi_inference_with_forcings`` to prepare inputs for
 running a trained Anemoi-based model in operations. The inference target reads
 the initial conditions needed to initialize the model and computes forcings for
-future times. The names ``analysis`` and ``forecast`` are aliases for ``base``.
+future times. For forecast sources, this inference target currently requires
+``fhr=0``. Use ``anemoi`` for the lagged-precipitation workflow described above.
+The names ``analysis`` and ``forecast`` are aliases for ``base``.
 See :doc:`base_target` and :doc:`anemoi_target` for details.
 
 .. code-block:: yaml
