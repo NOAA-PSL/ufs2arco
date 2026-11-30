@@ -17,7 +17,7 @@ def test_init_sets_time():
 
 @pytest.mark.parametrize(
     "kwargs",
-    [{}, {"variables": ["t"], "levels": [500], "use_nearest_levels": True, "slices": {"time": slice(0, 1)}}],
+    [{}, {"variables": ["t"], "levels": [500], "use_nearest_levels": True, "slices": {"isel": {"time": (0, 1)}}}],
 )
 def test_init_forwards_kwargs_to_super(kwargs):
     with patch("ufs2arco.sources.gcs_era5.CloudZarrData.__init__", return_value=None) as super_init:

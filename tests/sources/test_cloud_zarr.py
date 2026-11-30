@@ -159,7 +159,7 @@ def test_cloud_zarr_accumulates_selected_variables_over_requested_window(tmp_pat
 
     first = source.open_sample_dataset(
         dims={"time": pd.Timestamp("2022-01-01T06")},
-        open_static_vars=False,  # first sample always includes static
+        open_static_vars=False,  # first sample includes static anyway
     )
     second = source.open_sample_dataset(
         dims={"time": pd.Timestamp("2022-01-01T12")},
@@ -183,6 +183,24 @@ def test_cloud_zarr_accumulates_selected_variables_over_requested_window(tmp_pat
     assert second.tprcp.attrs["accumulation_window"] == (
         "(2022-01-01T06:00:00, 2022-01-01T12:00:00]"
     )
+
+
+def test_cloud_zarr_open_static_vars_true_includes_static_on_non_first_sample(tmp_path):
+    store = write_tiny_zarr(tmp_path)
+    source = TinyCloudZarr(
+        time={"start": "2022-01-01T06", "periods": 2, "freq": "6h"},
+        uri=str(store),
+        variables=["tmp", "static"],
+        local=True,
+    )
+
+    xds = source.open_sample_dataset(
+        dims={"time": pd.Timestamp("2022-01-01T12")},
+        open_static_vars=True,
+    )
+
+    assert xds.static.item() == 7.0
+    assert xds.tmp.item() == 50.0
 
 
 def test_cloud_zarr_rejects_partial_accumulation_windows(tmp_path):

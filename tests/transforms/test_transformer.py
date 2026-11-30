@@ -1,5 +1,6 @@
 import sys
 
+import numpy as np
 import pytest
 import xarray as xr
 
@@ -38,8 +39,6 @@ def test_transformer_applies_multiply_divide_and_mapping():
 
 
 def test_transformer_dispatches_destagger():
-    import numpy as np
-
     tr = Transformer(options={"destagger": {"U": "west_east"}})
     xds = xr.Dataset(
         {"U": (("south_north", "west_east_stag"), [[0.0, 2.0, 4.0], [10.0, 20.0, 30.0]])},
@@ -50,8 +49,6 @@ def test_transformer_dispatches_destagger():
 
 
 def test_transformer_dispatches_rotate_vectors():
-    import numpy as np
-
     attrs = {
         "GRIB_gridType": "lambert",
         "GRIB_uvRelativeToGrid": 1,
@@ -70,8 +67,6 @@ def test_transformer_dispatches_rotate_vectors():
 
 
 def test_transformer_dispatches_fv_vertical_regrid():
-    import numpy as np
-
     xds = xr.Dataset(
         {
             "delz": (("level",), [1.0, 1.0]),

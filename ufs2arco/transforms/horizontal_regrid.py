@@ -11,11 +11,8 @@ import cf_xarray as cfxr
 
 try:
     import xesmf
-
-    _has_xesmf = True
 except ImportError:
     xesmf = None
-    _has_xesmf = False
 
 from ufs2arco.regrid.gaussian_grid import gaussian_latitudes
 
