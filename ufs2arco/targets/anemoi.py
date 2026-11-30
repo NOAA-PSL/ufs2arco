@@ -2007,6 +2007,13 @@ class AnemoiInferenceWithForcings(Anemoi):
 
         self.multistep_input = multistep_input
 
+        # Initial conditions are selected by t0 for right now. We can come back and change once needed.
+        if self._has_fhr and any(int(fhr) != 0 for fhr in self.source.fhr):
+            raise NotImplementedError(
+                f"{self.name}.__init__: only fhr = 0 is currently supported for inference targets. "
+                f"Got fhr = {list(self.source.fhr)}."
+            )
+
 
     @property
     def dates_with_data(self):
