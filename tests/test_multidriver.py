@@ -135,3 +135,51 @@ def test_write_container_merges_sources_into_store(tmp_path):
     stored = xr.open_zarr(d.store_path)
     assert "a" in stored
     np.testing.assert_array_equal(stored["time"], [0])
+
+
+def _forecast(t0, fhr):
+    return {
+        "name": "aws_hrrr_archive",
+        "variables": ["t2m"],
+        "t0": {"start": t0[0], "end": t0[1], "freq": "6h"},
+        "fhr": {"start": fhr[0], "end": fhr[-1], "step": 6},
+    }
+
+
+def _init_sources(tmp_path, *entries):
+    recipe = {
+        "mover": {"name": "datamover", "batch_size": 1},
+        "directories": {
+            "zarr": str(tmp_path / "out.zarr"),
+            "cache": str(tmp_path / "cache"),
+            "logs": str(tmp_path / "logs"),
+        },
+        "multisource": [{"source": entry} for entry in entries],
+        "target": {"name": "anemoi", "chunks": {"time": 1}},
+    }
+    path = tmp_path / "multi.yaml"
+    path.write_text(yaml.safe_dump(recipe))
+    MultiDriver(str(path))._init_source()
+
+
+def test_offset_cycles_with_the_same_valid_time_are_compatible(tmp_path):
+    _init_sources(
+        tmp_path,
+        _forecast(("2015-02-01T06", "2015-02-02T18"), (0,)),
+        _forecast(("2015-02-01T00", "2015-02-02T12"), (6,)),
+    )
+
+
+def test_different_valid_times_are_rejected(tmp_path):
+    t0 = ("2015-02-01T06", "2015-02-02T18")
+    with pytest.raises(ValueError, match="valid time"):
+        _init_sources(tmp_path, _forecast(t0, (0,)), _forecast(t0, (6,)))
+
+
+def test_multiple_forecast_hours_require_the_same_t0(tmp_path):
+    with pytest.raises(ValueError, match="sample dimension 't0'"):
+        _init_sources(
+            tmp_path,
+            _forecast(("2015-02-01T06", "2015-02-01T12"), (0, 6)),
+            _forecast(("2015-02-01T00", "2015-02-01T06"), (6, 12)),
+        )

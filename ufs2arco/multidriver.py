@@ -28,10 +28,10 @@ class MultiDriver(Driver):
     """A class to manage data movement, with multiple sources.
 
     Note:
-        Multiple source classes can be used together as long as they share the
-        same sample dimensions and sample coordinate values. Different grids
-        are still expected to be transformed to a common target layout before
-        merging.
+        Sources that share sample dimensions can be combined. One forecast
+        hour is aligned on valid time (``t0 + fhr``); every other sample
+        coordinate must match exactly. Grids are transformed to one target
+        layout before merging.
 
 
     Attributes:
@@ -111,9 +111,13 @@ class MultiDriver(Driver):
 
 
     def _validate_multisource_compatibility(self):
-        """Validate that source batches can be advanced in lockstep."""
+        """Batches advance in lockstep. One forecast hour aligns on t0 + fhr."""
 
         reference = self.sources[0]
+        single_fhr = all(
+            {"t0", "fhr"} <= set(source.sample_dims) and len(source.fhr) == 1
+            for source in self.sources
+        )
         for source in self.sources[1:]:
             if source.sample_dims != reference.sample_dims:
                 raise NotImplementedError(
@@ -121,15 +125,20 @@ class MultiDriver(Driver):
                     f"sample_dims. Got {reference.name}: {reference.sample_dims} "
                     f"and {source.name}: {source.sample_dims}."
                 )
-
             for dim in reference.sample_dims:
-                reference_values = pd.Index(getattr(reference, dim))
-                source_values = pd.Index(getattr(source, dim))
-                if not reference_values.equals(source_values):
+                if single_fhr and dim == "fhr":
+                    continue
+                if single_fhr and dim == "t0":
+                    left = reference.t0 + pd.Timedelta(hours=reference.fhr[0])
+                    right = source.t0 + pd.Timedelta(hours=source.fhr[0])
+                    label = "valid time (t0 + fhr)"
+                else:
+                    left, right = getattr(reference, dim), getattr(source, dim)
+                    label = f"sample dimension '{dim}'"
+                if not pd.Index(left).equals(pd.Index(right)):
                     raise ValueError(
-                        "For multisource workflows, all sources must use the "
-                        f"same values for sample dimension '{dim}'. "
-                        f"{reference.name} and {source.name} differ."
+                        "For multisource workflows, all sources must use the same "
+                        f"{label}. {reference.name} and {source.name} differ."
                     )
 
 
