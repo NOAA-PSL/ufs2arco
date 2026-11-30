@@ -12,11 +12,8 @@ def _l2p():
 
 
 def test_init_requires_both_ak_and_bk():
-    try:
+    with pytest.raises(TypeError, match="Must provide ak and bk"):
         Layers2Pressure(ak=np.array([0.0, 1.0]))
-        raise AssertionError("Expected TypeError when only ak is provided")
-    except TypeError:
-        pass
 
 
 def test_calc_pressure_interfaces_and_thickness_shapes():

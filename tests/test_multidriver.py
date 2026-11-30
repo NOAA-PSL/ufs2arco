@@ -2,6 +2,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import numpy as np
+import pytest
 import yaml
 import xarray as xr
 
@@ -96,11 +97,8 @@ def test_init_target_rejects_non_anemoi_target(tmp_path):
     _write_multi_recipe(cfg, target_name="base")
     d = MultiDriver(str(cfg))
     d.sources = [object(), object()]
-    try:
+    with pytest.raises(NotImplementedError, match="only work with Anemoi"):
         d._init_target()
-        raise AssertionError("Expected NotImplementedError for unsupported multisource target")
-    except NotImplementedError:
-        pass
 
 
 def test_init_transformer_sets_none_when_no_transforms(tmp_path):

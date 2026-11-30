@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 import xarray as xr
 
 from ufs2arco.utils import batched, expand_anemoi_dataset, convert_anemoi_inference_dataset
@@ -10,11 +11,8 @@ def test_batched_yields_expected_groups():
 
 
 def test_batched_raises_for_invalid_n():
-    try:
+    with pytest.raises(ValueError, match="n must be at least one"):
         list(batched([1, 2, 3], 0))
-        raise AssertionError("Expected ValueError for n < 1")
-    except ValueError:
-        pass
 
 
 def test_expand_anemoi_dataset_groups_levels_and_renames_coords():
@@ -46,11 +44,8 @@ def test_expand_anemoi_dataset_groups_levels_and_renames_coords():
 
 def test_expand_anemoi_dataset_raises_on_variable_length_mismatch():
     ads = xr.Dataset({"data": (("time", "variable"), np.zeros((1, 2)))}, coords={"time": [0], "variable": [0, 1]})
-    try:
+    with pytest.raises(ValueError, match="Length of variable_names does not match"):
         expand_anemoi_dataset(ads, "data", ["only_one"])
-        raise AssertionError("Expected ValueError for variable length mismatch")
-    except ValueError:
-        pass
 
 
 def test_convert_anemoi_inference_dataset_stacks_levels_and_renames_values():
