@@ -13,6 +13,7 @@ class _BaseSource:
     t0 = pd.date_range("2020-01-01", periods=2, freq="6h")
     fhr = [0]
     member = [0, 1]
+    static_vars = ()
 
     def __init__(self, empty=False):
         self.empty = empty
