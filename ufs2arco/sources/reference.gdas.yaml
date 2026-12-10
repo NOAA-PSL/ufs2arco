@@ -518,7 +518,7 @@ u100:
   - ''
   filter_by_keys:
     level: 100
-    paramId: 228246
+    paramId: 131
     typeOfLevel: heightAboveGround
   forecast_only: false
   long_name: 100 metre U wind component
@@ -554,7 +554,7 @@ v100:
   - ''
   filter_by_keys:
     level: 100
-    paramId: 228247
+    paramId: 132
     typeOfLevel: heightAboveGround
   forecast_only: false
   long_name: 100 metre V wind component
