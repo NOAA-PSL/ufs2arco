@@ -1,3 +1,4 @@
+import pytest
 import pandas as pd
 import numpy as np
 import xarray as xr
@@ -96,3 +97,20 @@ def test_gefs_build_path_boundaries(monkeypatch):
     at_20200923_12 = gefs._build_path(pd.Timestamp("2020-09-23T12"), 1, 6, "a")
     assert "pgrb2a/" in at_20180727
     assert "atmos/pgrb2ap5/" in at_20200923_12
+
+
+def test_gefs_resolution():
+    kw = dict(t0={"start": "2025-08-01T00", "end": "2025-08-01T00", "freq": "6h"},
+              fhr={"start": 0, "end": 0, "step": 1}, member={"start": 0, "end": 0, "step": 1})
+    g = AWSGEFSArchive(**kw, variables=["t2m", "orog"], resolution="0p25")
+    assert g.file_suffixes == ("s",) and g.static_vars == ("orog",)
+    assert g.available_variables == g.variables_0p25
+    assert all(g._varmeta[v]["file_suffixes"] == ["s"] for v in g.variables_0p25)
+    assert g._build_path(g.t0[0], 1, 3, "s").endswith("atmos/pgrb2sp25/gep01.t00z.pgrb2s.0p25.f003")
+    g = AWSGEFSArchive(**kw, variables=["t2m", "gh"])
+    assert g.file_suffixes == ("a", "b") and g._varmeta["t2m"]["file_suffixes"] == ["a"]
+    assert "gh" in g.available_variables
+    for bad in [{"resolution": "1p00"}, {"resolution": "0p25", "variables": ["gh"]},
+                {"resolution": "0p25", "t0": {"start": "2020-09-23T06", "end": "2020-09-23T06", "freq": "6h"}}]:
+        with pytest.raises(ValueError):
+            AWSGEFSArchive(**{**kw, "variables": ["t2m"], **bad})

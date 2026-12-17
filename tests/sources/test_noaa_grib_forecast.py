@@ -43,6 +43,83 @@ def test_open_local_returns_none_on_failure(monkeypatch):
     assert src._open_local({"t0": src.t0[0], "fhr": 0}, "a", "/tmp/cache") is None
 
 
+def test_open_sample_dataset_merges_levels_split_across_files(monkeypatch):
+    monkeypatch.setattr(
+        nmod.yaml,
+        "safe_load",
+        lambda _: {
+            "w": {
+                "file_suffixes": ["a", "b"],
+                "filter_by_keys": {"typeOfLevel": "isobaricInhPa", "paramId": 135},
+                "long_name": "Vertical velocity",
+            }
+        },
+    )
+    src = _GFSLike(variables=["w"], levels=[100, 500])
+    monkeypatch.setattr(src, "_open_local", lambda dims, suffix, cache_dir: f"/tmp/{suffix}")
+
+    def fake_open(dims, varname, file):
+        level = 100.0 if str(file).endswith("a") else 500.0
+        return xr.DataArray(
+            np.full((1, 1, 1, 1, 1, 1), level),
+            dims=("t0", "fhr", "member", "level", "latitude", "longitude"),
+            coords={
+                "t0": [src.t0[0]],
+                "fhr": [0],
+                "member": [0],
+                "level": [level],
+                "latitude": [0.0],
+                "longitude": [0.0],
+            },
+            name=varname,
+        )
+
+    monkeypatch.setattr(src, "_open_single_variable", fake_open)
+    out = src.open_sample_dataset(
+        {"t0": src.t0[0], "fhr": 0, "member": 0},
+        open_static_vars=True,
+        cache_dir="/tmp/cache",
+    )
+    assert isinstance(out["w"], xr.DataArray)
+    assert out["w"].level.values.tolist() == [100.0, 500.0]
+
+
+def test_open_sample_dataset_keeps_variable_found_in_only_one_file(monkeypatch):
+    """GFS and HRRR often store a variable in only one of the listed suffixes."""
+    monkeypatch.setattr(
+        nmod.yaml,
+        "safe_load",
+        lambda _: {
+            "tmp": {
+                "file_suffixes": ["a", "b"],
+                "filter_by_keys": {"typeOfLevel": "isobaricInhPa", "paramId": 130},
+                "long_name": "Temperature",
+            }
+        },
+    )
+    src = _GFSLike(variables=["tmp"], levels=[500])
+    monkeypatch.setattr(src, "_open_local", lambda dims, suffix, cache_dir: f"/tmp/{suffix}")
+
+    def fake_open(dims, varname, file):
+        if str(file).endswith("a"):
+            raise RuntimeError("bad grib")
+        return xr.DataArray(
+            np.full((1, 1, 1, 1), 273.0),
+            dims=("t0", "fhr", "level", "latitude"),
+            coords={"t0": [src.t0[0]], "fhr": [0], "level": [500.0], "latitude": [0.0]},
+            name=varname,
+        )
+
+    monkeypatch.setattr(src, "_open_single_variable", fake_open)
+    out = src.open_sample_dataset(
+        {"t0": src.t0[0], "fhr": 0},
+        open_static_vars=True,
+        cache_dir="/tmp/cache",
+    )
+    assert isinstance(out["tmp"], xr.DataArray)
+    assert out["tmp"].values.tolist() == [[[[273.0]]]]
+
+
 def test_open_sample_dataset_returns_empty_when_any_cached_file_missing(monkeypatch):
     monkeypatch.setattr(nmod.yaml, "safe_load", lambda _: {"tmp": {"file_suffixes": ["a"], "filter_by_keys": {"typeOfLevel": "surface", "paramId": 1}, "long_name": "tmp"}})
     src = _GFSLike(variables=["tmp"])

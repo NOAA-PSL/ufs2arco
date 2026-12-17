@@ -172,14 +172,18 @@ class NOAAGribForecastData:
                             varname=varname,
                             file=cached_files[suffix],
                         )
-                    except:
+                    except Exception:
                         thisvar = None
-                    dslist.append(thisvar)
-                dslist = [xds for xds in dslist if xds is not None]
+                    if thisvar is not None:
+                        dslist.append(thisvar)
                 if len(dslist) == 1:
                     dsdict[varname] = dslist[0]
                 elif len(dslist) > 1:
-                    dsdict[varname] = xr.merge(dslist, join="outer")
+                    # Levels for one variable can be split across GRIB files,
+                    # for example GEFS vertical velocity at 850 hPa in pgrb2a
+                    # and 500 hPa in pgrb2b. merge() returns a Dataset.
+                    merged = xr.merge(dslist, join="outer", compat="no_conflicts")
+                    dsdict[varname] = merged[varname]
                 else:
                     logger.warning(
                         f"{self.name}: Could not find {varname}, will stop reading variables for this sample\n\t" +
