@@ -2,6 +2,7 @@ import logging
 
 import xarray as xr
 
+from ufs2arco.transforms.accum_tp_to_6h import accum_tp_to_6h
 from ufs2arco.transforms.horizontal_regrid import horizontal_regrid
 from ufs2arco.transforms.layers_to_pressure import layers_to_pressure
 from ufs2arco.transforms.mappings import get_available_mappings, apply_mappings
@@ -35,6 +36,7 @@ class Transformer:
             "mappings",
             "rotate_vectors",
             "destagger"
+            "accum_tp_to_6h"
         )
 
     def __init__(self, options):
